@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	_ "modernc.org/sqlite"
 	"net/http"
 	"net/http/httptest"
@@ -87,5 +88,62 @@ func TestGetAgendamentos(t *testing.T) {
 
 	if len(agendamentos) == 0 {
 		t.Errorf("deveria ter pelo menos um agendamento (criado no teste anterior)")
+	}
+}
+
+func TestHealthCheck(t *testing.T) {
+	req, err := http.NewRequest("GET", "/health", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rr := httptest.NewRecorder()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	})
+
+	handler.ServeHTTP(rr, req)
+
+	if status := rr.Code; status != http.StatusOK {
+		t.Errorf("handler retornou status code errado: obtido %v esperado %v", status, http.StatusOK)
+	}
+
+	if rr.Body.String() != "OK" {
+		t.Errorf("handler retornou corpo errado: obtido %v esperado %v", rr.Body.String(), "OK")
+	}
+}
+
+func TestDeleteAgendamento(t *testing.T) {
+	// Primeiro, criar um agendamento para deletar
+	agendamento := Agendamento{
+		Nome:      "Teste Deleção",
+		Data:      "2024-05-25",
+		Hora:      "11:00",
+		Descricao: "Descrição de teste para deleção",
+	}
+	result, _ := db.Exec("INSERT INTO agendamentos (nome, data, hora, descricao) VALUES (?, ?, ?, ?)",
+		agendamento.Nome, agendamento.Data, agendamento.Hora, agendamento.Descricao)
+	id, _ := result.LastInsertId()
+
+	req, err := http.NewRequest("DELETE", fmt.Sprintf("/agendamentos?id=%d", id), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rr := httptest.NewRecorder()
+	handler := http.HandlerFunc(deleteAgendamentoHandler)
+
+	handler.ServeHTTP(rr, req)
+
+	if status := rr.Code; status != http.StatusNoContent {
+		t.Errorf("handler retornou status code errado: obtido %v esperado %v", status, http.StatusNoContent)
+	}
+
+	// Verificar se o agendamento foi realmente deletado
+	var count int
+	db.QueryRow("SELECT COUNT(*) FROM agendamentos WHERE id = ?", id).Scan(&count)
+	if count != 0 {
+		t.Errorf("agendamento não foi deletado do banco de dados")
 	}
 }

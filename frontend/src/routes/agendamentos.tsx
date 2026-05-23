@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Agendamento } from '@/lib/types'
 import api from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Trash } from '@phosphor-icons/react'
 
 export const Route = createFileRoute('/agendamentos')({
   component: AgendamentosComponent,
@@ -12,7 +14,12 @@ const fetchAgendamentos = async (): Promise<Agendamento[]> => {
   return response.data
 }
 
+const deleteAgendamento = async (id: number) => {
+  await api.delete(`/agendamentos?id=${id}`)
+}
+
 function AgendamentosComponent() {
+  const queryClient = useQueryClient()
   const {
     data,
     isLoading,
@@ -21,6 +28,17 @@ function AgendamentosComponent() {
   } = useQuery({
     queryKey: ['agendamentos'],
     queryFn: fetchAgendamentos,
+  })
+
+  const mutation = useMutation({
+    mutationFn: deleteAgendamento,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['agendamentos'] })
+    },
+    onError: (error) => {
+      console.error('Erro ao deletar:', error)
+      alert('Erro ao deletar agendamento.')
+    },
   })
 
   const agendamentos = data ?? []
@@ -43,6 +61,21 @@ function AgendamentosComponent() {
                 <span>Hora: {a.hora}</span>
               </div>
               <p className="mt-3 text-gray-700">{a.descricao}</p>
+              <div className="mt-4 flex justify-end">
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={() => {
+                    if (confirm('Tem certeza que deseja remover este agendamento?')) {
+                      mutation.mutate(a.id!)
+                    }
+                  }}
+                  disabled={mutation.isPending}
+                >
+                  <Trash className="mr-2" size={16} />
+                  Remover
+                </Button>
+              </div>
             </div>
           ))
         )}

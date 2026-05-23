@@ -15,6 +15,11 @@ func initDB() {
 		log.Fatal(err)
 	}
 
+	// Configurações para evitar "database is locked"
+	db.SetMaxOpenConns(1)
+	_, _ = db.Exec("PRAGMA journal_mode=WAL;")
+	_, _ = db.Exec("PRAGMA busy_timeout=5000;")
+
 	sqlStmt := `
 	CREATE TABLE IF NOT EXISTS agendamentos (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,

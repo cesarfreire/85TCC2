@@ -16,6 +16,8 @@ func main() {
 			getAgendamentosHandler(w, r)
 		} else if r.Method == http.MethodPost {
 			createAgendamentoHandler(w, r)
+		} else if r.Method == http.MethodDelete {
+			deleteAgendamentoHandler(w, r)
 		} else if r.Method == http.MethodOptions {
 			enableCORS(&w)
 		} else {
