@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
@@ -28,6 +29,12 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	fmt.Println("Servidor rodando na porta 8080...")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	// get por from env
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	fmt.Println("Servidor rodando na porta " + port + "...")
+	log.Fatal(http.ListenAndServe(":" + port, nil))
 }

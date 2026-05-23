@@ -7,11 +7,11 @@ export const Route = createFileRoute('/agendamentos')({
 })
 
 const fetchAgendamentos = async (): Promise<Agendamento[]> => {
-  const response = await fetch('http://localhost:8080/agendamentos')
+  const response = await fetch(process.env.BASE_URL + '/agendamentos')
   if (!response.ok) {
     throw new Error('Erro ao buscar agendamentos.')
   }
-  return response.json()
+  return response.json() as Promise<Agendamento[]>
 }
 
 function AgendamentosComponent() {

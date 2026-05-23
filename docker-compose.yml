@@ -1,6 +1,8 @@
 services:
   backend:
     build: ./backend
+    environment:
+      - PORT=8080
     ports:
       - "8080:8080"
     volumes:
@@ -12,7 +14,11 @@ services:
       retries: 10
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: release
+    environment:
+      - BASE_URL=http://backend:8080
     ports:
       - "8000:80"
     depends_on:
@@ -22,7 +28,7 @@ services:
   tests-e2e:
     build: ./tests-e2e
     environment:
-      - BASE_URL=http://frontend:80
+      - BASE_URL=http://frontend:3000
     depends_on:
       backend:
         condition: service_healthy
