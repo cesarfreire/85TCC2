@@ -17,8 +17,6 @@ services:
     build:
       context: ./frontend
       target: release
-    environment:
-      - BASE_URL=http://backend:8080
     ports:
       - "8000:80"
     depends_on:
@@ -28,7 +26,7 @@ services:
   tests-e2e:
     build: ./tests-e2e
     environment:
-      - BASE_URL=http://frontend:3000
+      - BASE_URL=http://frontend:80
     depends_on:
       backend:
         condition: service_healthy

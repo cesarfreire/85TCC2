@@ -1,17 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { Agendamento } from '@/lib/types'
+import api from '@/lib/api'
 
 export const Route = createFileRoute('/agendamentos')({
   component: AgendamentosComponent,
 })
 
 const fetchAgendamentos = async (): Promise<Agendamento[]> => {
-  const response = await fetch(process.env.BASE_URL + '/agendamentos')
-  if (!response.ok) {
-    throw new Error('Erro ao buscar agendamentos.')
-  }
-  return response.json() as Promise<Agendamento[]>
+  const response = await api.get<Agendamento[]>('/agendamentos')
+  return response.data
 }
 
 function AgendamentosComponent() {

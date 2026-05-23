@@ -3,25 +3,15 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import type { Agendamento } from '@/lib/types'
+import api from '@/lib/api'
 
 export const Route = createFileRoute('/')({
   component: HomeComponent,
 })
 
 const createAgendamento = async (newAgendamento: Agendamento) => {
-  const response = await fetch('http://localhost:8080/agendamentos', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(newAgendamento),
-  })
-
-  if (!response.ok) {
-    throw new Error('Erro ao realizar agendamento.')
-  }
-
-  return response.json()
+  const response = await api.post('/agendamentos', newAgendamento)
+  return response.data
 }
 
 function HomeComponent() {
@@ -52,7 +42,7 @@ function HomeComponent() {
     },
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setMessage('')
     mutation.mutate(formData)
