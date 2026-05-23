@@ -1,27 +1,33 @@
 import { test, expect } from '@playwright/test';
+import { randomDate, randomName, randomTime } from './utils/randomData';
 
 test('deve realizar um agendamento e visualizar na lista', async ({ page }) => {
-  // 1. Ir para a página inicial (agendar)
-  await page.goto('http://localhost:8000/');
+  // pagina inicial
+  await page.goto('/');
 
-  // 2. Preencher o formulário
-  await page.fill('#nome', 'Junie Test');
-  await page.fill('#data', '2026-12-25');
-  await page.fill('#hora', '15:30');
+  const name = randomName();
+  const date = randomDate();
+  const time = randomTime();
+
+  // preenche formulario
+  await page.fill('#nome', name);
+  await page.fill('#data', date);
+  await page.fill('#hora', time);
   await page.fill('#descricao', 'Teste automatizado com Playwright');
 
-  // 3. Clicar no botão de agendar
+  // submete o formulario
   await page.click('button[type="submit"]');
 
-  // 4. Verificar se a mensagem de sucesso aparece
+  // verifica mensagem de sucesso
   const message = page.locator('#message');
   await expect(message).toHaveText('Agendamento realizado com sucesso!', { timeout: 10000 });
 
-  // 5. Ir para a página de visualização
-  await page.click('a[href="view.html"]');
+  // navega para a pagina de agendamentos
+  await page.click('a[href="/agendamentos"]');
 
-  // 6. Verificar se o agendamento aparece na lista
-  await expect(page.locator('.agendamento-card')).toContainText('Junie Test');
-  await expect(page.locator('.agendamento-card')).toContainText('2026-12-25');
-  await expect(page.locator('.agendamento-card')).toContainText('15:30');
+  // verifica se o agendamento aparece na lista
+  const card = page.locator('.agendamento-card', { hasText: name });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(date);
+  await expect(card).toContainText(time);
 });

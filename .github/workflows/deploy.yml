@@ -25,28 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Start services with Docker Compose
-        run: docker compose up -d --build
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '25'
-
-      - name: Install dependencies
-        run: |
-          cd tests-e2e
-          npm install
-      - name: Install Playwright Browsers
-        run: |
-          cd tests-e2e
-          npx playwright install --with-deps chromium
-      - name: Start services with Docker Compose
-        run: docker compose up -d --build
-      - name: Run E2E tests
-        run: |
-          cd tests-e2e
-          npx playwright test
+      - name: Run E2E tests with Docker Compose
+        run: docker compose up --build --exit-code-from tests-e2e
 
   build-and-push:
     needs: [test-backend, test-e2e]
