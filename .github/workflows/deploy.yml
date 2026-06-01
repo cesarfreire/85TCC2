@@ -6,19 +6,24 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  id-token: write
+  contents: write
+
 jobs:
   test-backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v6
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: '1.26'
       - name: Run Backend Tests
-        run: |
-          cd backend
-          go test ./...
+        run: go test ./...
 
   test-e2e:
     runs-on: ubuntu-latest
@@ -45,7 +50,7 @@ jobs:
       - name: Run Playwright tests
         run: npx playwright test
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
@@ -63,6 +68,15 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Generate backend release tag
+        working-directory: backend
+        run: |
+          bash ./scripts/release.sh -v patch
+
+      - name: Add app version in file
+        working-directory: backend
+        run: echo ${{ steps.release.outputs.new-tag }} > version.txt
       
       - name: Build and push Backend
         uses: docker/build-push-action@v7
@@ -78,48 +92,46 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-frontend:latest
 
-  # deploy-ecs:
-  #   needs: build-and-push
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v6
+  deploy-ecs:
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       
-  #     - name: Configure AWS credentials
-  #       uses: aws-actions/configure-aws-credentials@v4
-  #       with:
-  #         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  #         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  #         aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
 
-  #     - name: Fill in the new image ID in the Amazon ECS task definition (Backend)
-  #       id: task-def-backend
-  #       uses: aws-actions/amazon-ecs-render-task-definition@v1
-  #       with:
-  #         task-definition: aws/backend-task-definition.json
-  #         container-name: backend
-  #         image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-backend:latest
+      - name: Fill in the new image ID in the Amazon ECS task definition (Backend)
+        id: task-def-backend
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: aws/backend-task-definition.json
+          container-name: backend
+          image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-backend:latest
 
-  #     - name: Deploy Amazon ECS task definition (Backend)
-  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-  #       with:
-  #         task-definition: ${{ steps.task-def-backend.outputs.task-definition }}
-  #         service: ${{ secrets.ECS_BACKEND_SERVICE }}
-  #         cluster: ${{ secrets.ECS_CLUSTER }}
-  #         wait-for-service-stability: true
+      - name: Deploy Amazon ECS task definition (Backend)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def-backend.outputs.task-definition }}
+          service: ${{ secrets.ECS_BACKEND_SERVICE }}
+          cluster: ${{ secrets.ECS_CLUSTER }}
+          wait-for-service-stability: true
 
-  #     - name: Fill in the new image ID in the Amazon ECS task definition (Frontend)
-  #       id: task-def-frontend
-  #       uses: aws-actions/amazon-ecs-render-task-definition@v1
-  #       with:
-  #         task-definition: aws/frontend-task-definition.json
-  #         container-name: frontend
-  #         image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-frontend:latest
+      - name: Fill in the new image ID in the Amazon ECS task definition (Frontend)
+        id: task-def-frontend
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: aws/frontend-task-definition.json
+          container-name: frontend
+          image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-frontend:latest
 
-  #     - name: Deploy Amazon ECS task definition (Frontend)
-  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-  #       with:
-  #         task-definition: ${{ steps.task-def-frontend.outputs.task-definition }}
-  #         service: ${{ secrets.ECS_FRONTEND_SERVICE }}
-  #         cluster: ${{ secrets.ECS_CLUSTER }}
-  #         wait-for-service-stability: true
+      - name: Deploy Amazon ECS task definition (Frontend)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def-frontend.outputs.task-definition }}
+          service: ${{ secrets.ECS_FRONTEND_SERVICE }}
+          cluster: ${{ secrets.ECS_CLUSTER }}
+          wait-for-service-stability: true
