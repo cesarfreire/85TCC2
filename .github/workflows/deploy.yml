@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ "main" ]
 
+env:
+  AWS_REGION: sa-east-1
+  AWS_IAM_ROLE: arn:aws:iam::146870905575:role/github-actions-role
+
 permissions:
   id-token: write
   contents: write
@@ -69,6 +73,15 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
       - name: Generate backend release tag
         working-directory: backend
         run: |
@@ -77,61 +90,23 @@ jobs:
       - name: Add app version in file
         working-directory: backend
         run: echo ${{ steps.release.outputs.new-tag }} > version.txt
-      
-      - name: Build and push Backend
-        uses: docker/build-push-action@v7
-        with:
-          context: ./backend
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-backend:latest
 
-      - name: Build and push Frontend
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-frontend:latest
+      - name: Build, tag, and push Docker image to Amazon ECR
+        working-directory: backend
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: agendador-backend
+          IMAGE_TAG: ${{ steps.release.outputs.new-tag }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
 
-  deploy-ecs:
-    needs: build-and-push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
-
-      - name: Fill in the new image ID in the Amazon ECS task definition (Backend)
-        id: task-def-backend
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: aws/backend-task-definition.json
-          container-name: backend
-          image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-backend:latest
-
-      - name: Deploy Amazon ECS task definition (Backend)
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.task-def-backend.outputs.task-definition }}
-          service: ${{ secrets.ECS_BACKEND_SERVICE }}
-          cluster: ${{ secrets.ECS_CLUSTER }}
-          wait-for-service-stability: true
-
-      - name: Fill in the new image ID in the Amazon ECS task definition (Frontend)
-        id: task-def-frontend
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: aws/frontend-task-definition.json
-          container-name: frontend
-          image: ${{ secrets.DOCKERHUB_USERNAME }}/meu-agendador-frontend:latest
-
-      - name: Deploy Amazon ECS task definition (Frontend)
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.task-def-frontend.outputs.task-definition }}
-          service: ${{ secrets.ECS_FRONTEND_SERVICE }}
-          cluster: ${{ secrets.ECS_CLUSTER }}
-          wait-for-service-stability: true
+      - name: Build, tag, and push Docker image to Amazon ECR
+        working-directory: backend
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: agendador-frontend
+          IMAGE_TAG: ${{ steps.release.outputs.new-tag }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
