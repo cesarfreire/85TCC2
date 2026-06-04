@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"strings"
+	"fmt"
 
 	_ "github.com/lib/pq"
 	_ "modernc.org/sqlite"
@@ -26,8 +28,12 @@ func initDB() {
 			dataSourceName = "./agendamentos.db"
 		}
 		db, err = sql.Open("sqlite", dataSourceName)
+
+		fmt.Printf("Usando SQLite com arquivo: %s\n", dataSourceName)
 	} else if dbDriver == "postgres" {
 		db, err = sql.Open("postgres", dataSourceName)
+		endpoint := strings.Split(dataSourceName, "@")[1]
+		fmt.Printf("Usando PostgreSQL com URL: %s\n", endpoint)
 	}
 
 	if err != nil {
@@ -43,6 +49,7 @@ func initDB() {
 
 	var sqlStmt string
 	if dbDriver == "postgres" {
+		fmt.Println("Criando tabela no PostgreSQL...")
 		sqlStmt = `
 		CREATE TABLE IF NOT EXISTS agendamentos (
 			id SERIAL PRIMARY KEY,
@@ -54,6 +61,7 @@ func initDB() {
 		);
 		`
 	} else {
+		fmt.Println("Criando tabela no SQLite...")
 		sqlStmt = `
 		CREATE TABLE IF NOT EXISTS agendamentos (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
