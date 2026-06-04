@@ -3,6 +3,8 @@ services:
     build: ./backend
     environment:
       - PORT=8080
+      - DB_DRIVER=sqlite
+      - DATABASE_URL=./agendamentos.db
     ports:
       - "8080:8080"
     volumes:
@@ -24,13 +26,3 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
-  # tests-e2e:
-  #   build: ./tests-e2e
-  #   environment:
-  #     - BASE_URL=http://frontend:80
-  #   depends_on:
-  #     backend:
-  #       condition: service_healthy
-  #     frontend:
-  #       condition: service_started

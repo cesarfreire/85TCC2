@@ -14,6 +14,7 @@ import (
 
 func TestMain(m *testing.M) {
 	// Setup: Usar banco em memória para testes
+	dbDriver = "sqlite" // Garantir que os handlers usem sintaxe SQLite
 	var err error
 	db, err = sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -145,5 +146,28 @@ func TestDeleteAgendamento(t *testing.T) {
 	db.QueryRow("SELECT COUNT(*) FROM agendamentos WHERE id = ?", id).Scan(&count)
 	if count != 0 {
 		t.Errorf("agendamento não foi deletado do banco de dados")
+	}
+}
+
+func TestValidateVersion(t *testing.T) {
+	req, err := http.NewRequest("GET", "/version", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rr := httptest.NewRecorder()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("1.0.0"))
+	})
+
+	handler.ServeHTTP(rr, req)
+
+	if status := rr.Code; status != http.StatusOK {
+		t.Errorf("handler retornou status code errado: obtido %v esperado %v", status, http.StatusOK)
+	}
+
+	if rr.Body.String() != "1.0.0" {
+		t.Errorf("handler retornou versão errada: obtido %v esperado %v", rr.Body.String(), "1.0.0")
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -59,16 +60,24 @@ func createAgendamentoHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := db.Exec("INSERT INTO agendamentos (nome, data, hora, descricao) VALUES (?, ?, ?, ?)",
-		a.Nome, a.Data, a.Hora, a.Descricao)
+	if dbDriver == "postgres" {
+		err = db.QueryRow("INSERT INTO agendamentos (nome, data, hora, descricao) VALUES ($1, $2, $3, $4) RETURNING id",
+			a.Nome, a.Data, a.Hora, a.Descricao).Scan(&a.ID)
+	} else {
+		var result sql.Result
+		result, err = db.Exec("INSERT INTO agendamentos (nome, data, hora, descricao) VALUES (?, ?, ?, ?)",
+			a.Nome, a.Data, a.Hora, a.Descricao)
+		if err == nil {
+			id, _ := result.LastInsertId()
+			a.ID = int(id)
+		}
+	}
+
 	if err != nil {
 		log.Printf("Erro ao inserir agendamento: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	id, _ := result.LastInsertId()
-	a.ID = int(id)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -92,7 +101,12 @@ func deleteAgendamentoHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec("DELETE FROM agendamentos WHERE id = ?", id)
+	query := "DELETE FROM agendamentos WHERE id = ?"
+	if dbDriver == "postgres" {
+		query = "DELETE FROM agendamentos WHERE id = $1"
+	}
+
+	_, err := db.Exec(query, id)
 	if err != nil {
 		log.Printf("Erro ao deletar agendamento: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
