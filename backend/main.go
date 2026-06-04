@@ -31,7 +31,20 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	// get por from env
+	filePath := "./version.txt"
+	// endpoint version
+	http.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) {
+		data, err := os.ReadFile(filePath)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Error reading file: %v", err), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain")
+		w.WriteHeader(http.StatusOK)
+		w.Write(data)
+	})
+
+	// get port from env
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
