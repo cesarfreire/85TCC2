@@ -2,10 +2,8 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'backend/**'
+    tags:
+      - 'v*.*.*'
 
 permissions:
   id-token: write
@@ -60,7 +58,6 @@ jobs:
 
   build-and-push:
     needs: [test-backend, test-e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -75,22 +72,19 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Release new version
-        id: release
-        working-directory: backend
-        run: |
-          bash ./scripts/release.sh -v patch
-
       - name: Add app version in file
         working-directory: backend
-        run: echo ${{ steps.release.outputs.new-tag }} > version.txt
+        run: echo ${{ github.ref_name }} > version.txt
 
       - name: Build, tag, and push Docker image to Amazon ECR
         working-directory: backend
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: cesarfreire/agendador-backend
-          IMAGE_TAG: ${{ steps.release.outputs.new-tag }}
+          IMAGE_TAG: ${{ github.ref_name }}
         run: |
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Generate GitHub Release
+        uses: softprops/action-gh-release@v3
