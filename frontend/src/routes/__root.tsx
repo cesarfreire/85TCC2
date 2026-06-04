@@ -26,6 +26,14 @@ function RootComponent() {
         >
           Ver Agendamentos
         </Link>
+        <Link
+          to="/version"
+          activeProps={{
+            className: 'font-bold text-primary',
+          }}
+        >
+          Versão
+        </Link>
       </div>
       <hr />
       <Outlet />
