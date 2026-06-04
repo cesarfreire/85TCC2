@@ -34,6 +34,7 @@ func main() {
 	filePath := "./version.txt"
 	// endpoint version
 	http.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) {
+		enableCORS(&w)
 		data, err := os.ReadFile(filePath)
 		if err != nil {
 			http.Error(w, fmt.Sprintf("Error reading file: %v", err), http.StatusInternalServerError)
