@@ -1,0 +1,30 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agendador-backend
+  namespace: argocd
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: 146870905575.dkr.ecr.sa-east-1.amazonaws.com/cesarfreire/agendador-backend
+    argocd-image-updater.argoproj.io/users.update-strategy: semver
+    argocd-image-updater.argoproj.io/write-back-method: git
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:cesarfreire/85TCC2-k8s.git
+    targetRevision: HEAD
+    path: envs/prod/agendador-backend
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+    - Validate=true
+    - CreateNamespace=false
+    - PrunePropagationPolicy=foreground
+    - PruneLast=true
