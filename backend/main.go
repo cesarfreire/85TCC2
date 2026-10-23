@@ -52,5 +52,5 @@ func main() {
 	}
 
 	fmt.Println("Servidor rodando na porta " + port + "...")
-	log.Fatal(http.ListenAndServe(":" + port, nil))
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }

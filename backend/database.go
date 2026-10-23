@@ -2,10 +2,10 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 	"os"
 	"strings"
-	"fmt"
 
 	_ "github.com/lib/pq"
 	_ "modernc.org/sqlite"
