@@ -19,5 +19,20 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // o shadcn/ui exporta `buttonVariants` junto com o componente
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['buttonVariants'] },
+      ],
+    },
+  },
+  {
+    // arquivos de rota do TanStack Router exportam `Route` e definem o componente localmente;
+    // o HMR dessas rotas é tratado pelo @tanstack/router-plugin
+    files: ['src/routes/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])
