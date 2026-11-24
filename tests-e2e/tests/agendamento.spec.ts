@@ -20,7 +20,7 @@ test('deve realizar um agendamento e visualizar na lista', async ({ page }) => {
 
   // verifica mensagem de sucesso
   const message = page.locator('#message');
-  await expect(message).toHaveText('Agendamento realizado!', { timeout: 10000 });
+  await expect(message).toHaveText('Agendamento realizado com sucesso!', { timeout: 10000 });
 
   // navega para a pagina de agendamentos
   await page.click('a[href="/agendamentos"]');
