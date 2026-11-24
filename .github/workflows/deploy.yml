@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   lint-backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: backend
@@ -33,7 +33,7 @@ jobs:
         run: go vet ./...
 
   lint-frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -48,7 +48,7 @@ jobs:
         run: bun run typecheck
 
   test-backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: backend
@@ -62,7 +62,7 @@ jobs:
         run: go test ./...
 
   test-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: tests-e2e
@@ -95,7 +95,7 @@ jobs:
 
   build-and-push:
     needs: [lint-backend, lint-frontend, test-backend, test-e2e]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
 
